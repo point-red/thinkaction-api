@@ -13,7 +13,7 @@ export default class GetAllReplyService {
   public async handle(commentId: string) {
     const pipeline = [
       {
-        $match: { _id: new ObjectId(commentId) },
+        $match: { _id: new ObjectId(commentId), isDeleted: { $ne: true } },
       },
       {
         $lookup: {
@@ -26,6 +26,9 @@ export default class GetAllReplyService {
       { $unwind: '$dataReply' },
       {
         $replaceRoot: { newRoot: '$dataReply' },
+      },
+      {
+        $match: { isDeleted: { $ne: true } },
       },
       {
         $lookup: {

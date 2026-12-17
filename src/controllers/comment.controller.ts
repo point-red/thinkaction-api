@@ -99,9 +99,9 @@ export default class CommentController {
       const { id } = req.params;
       const authUserId = req.userData._id;
 
-      const result = await this.deleteCommentService.handle(id, authUserId);
+      await this.deleteCommentService.handle(id, authUserId);
 
-      return res.status(200).json({});
+      return res.status(200).json({ status: 'success', message: 'Comment deleted successfully' });
     } catch (e) {
       next(e);
     }

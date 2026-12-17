@@ -13,7 +13,7 @@ export default class GetAllCommentService {
   public async handle(postId: string) {
     const pipeline = [
       {
-        $match: { postId: new ObjectId(postId), type: 'comment' },
+        $match: { postId: new ObjectId(postId), type: 'comment', isDeleted: { $ne: true } },
       },
       {
         $lookup: {
