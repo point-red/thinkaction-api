@@ -15,6 +15,7 @@ export interface CommentInterface {
   isDeleted?: boolean;
   deletedAt?: Date;
   mentions?: Array<ObjectId>;
+  progressId?: string | ObjectId;
 }
 
 export class CommentEntity {
@@ -35,6 +36,7 @@ export class CommentEntity {
       isDeleted: comment.isDeleted,
       deletedAt: comment.deletedAt,
       mentions: comment.mentions,
+      progressId: comment.progressId,
     };
   }
 
@@ -91,6 +93,10 @@ export class CommentEntity {
       errors.mentions = 'Mentions must be an array of ObjectIds.';
     }
 
+    if (this.comment.progressId !== undefined && this.comment.progressId !== null && !(this.comment.progressId instanceof ObjectId)) {
+      errors.progressId = 'Progress ID must be an ObjectId.';
+    }
+
     if (Object.keys(errors).length > 0) {
       throw new ResponseError2(400, JSON.stringify(errors));
     }
@@ -116,6 +122,9 @@ export class CommentEntity {
     }
     if (this.comment.mentions !== undefined) {
       result.mentions = this.comment.mentions;
+    }
+    if (this.comment.progressId !== undefined && this.comment.progressId !== null) {
+      result.progressId = this.comment.progressId;
     }
 
     return result;

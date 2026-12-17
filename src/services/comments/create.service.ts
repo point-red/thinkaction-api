@@ -30,6 +30,19 @@ export default class CreateCommentService {
       throw new ResponseError(404, "Post or User not found");
     }
 
+    let progressPost: any = null;
+    let progressObjectId: ObjectId | undefined = undefined;
+    if (data.progressId !== undefined && data.progressId !== null && data.progressId !== '') {
+      if (typeof data.progressId !== 'string' || !ObjectId.isValid(data.progressId)) {
+        throw new ResponseError(400, 'Invalid progressId');
+      }
+      progressPost = await this.postRepository.readOne(data.progressId);
+      if (!progressPost) {
+        throw new ResponseError(404, 'Progress post not found');
+      }
+      progressObjectId = new ObjectId(data.progressId);
+    }
+
     const mentionedUsernames = extractMentions(data.message);
     const mentionedUsers: any[] =
       mentionedUsernames.length > 0
@@ -49,6 +62,7 @@ export default class CreateCommentService {
       createdDate: new Date(),
       isUpdating: data.isUpdating || false,
       mentions: mentionIds,
+      progressId: progressObjectId,
     });
 
     let commentData = commentEntity.CheckData();
@@ -120,6 +134,18 @@ export default class CreateCommentService {
         _id: u._id,
         username: u.username,
       })),
+      progressId: dataComment.progressId ?? null,
+      progressInfo: progressPost
+        ? {
+            _id: progressPost._id,
+            caption: progressPost.caption,
+            photo: progressPost.photo,
+            type: progressPost.type,
+            dueDate: progressPost.dueDate,
+            createdDate: progressPost.createdDate,
+            isComplete: progressPost.isComplete,
+          }
+        : null,
       createdDate: dataComment.createdDate.toISOString(),
       updatedDate: dataComment.updatedDate ? dataComment.updatedDate.toISOString() : null,
     };

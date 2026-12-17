@@ -10,10 +10,20 @@ export default class GetAllCommentService {
     this.commentRepository = commentRepository;
   }
 
-  public async handle(postId: string) {
+  public async handle(postId: string, progressId?: string) {
+    const matchStage: Record<string, any> = {
+      postId: new ObjectId(postId),
+      type: 'comment',
+      isDeleted: { $ne: true },
+    };
+
+    if (progressId && ObjectId.isValid(progressId)) {
+      matchStage.progressId = new ObjectId(progressId);
+    }
+
     const pipeline = [
       {
-        $match: { postId: new ObjectId(postId), type: 'comment', isDeleted: { $ne: true } },
+        $match: matchStage,
       },
       {
         $lookup: {
@@ -29,6 +39,20 @@ export default class GetAllCommentService {
           localField: 'mentions',
           foreignField: '_id',
           as: 'mentionedUsers',
+        },
+      },
+      {
+        $lookup: {
+          from: 'posts',
+          localField: 'progressId',
+          foreignField: '_id',
+          as: 'progressInfo',
+        },
+      },
+      {
+        $unwind: {
+          path: '$progressInfo',
+          preserveNullAndEmptyArrays: true,
         },
       },
       {
@@ -48,6 +72,16 @@ export default class GetAllCommentService {
             _id: 1,
             username: 1,
           },
+          progressId: 1,
+          progressInfo: {
+            _id: 1,
+            caption: 1,
+            photo: 1,
+            type: 1,
+            dueDate: 1,
+            createdDate: 1,
+            isComplete: 1,
+          },
           updatedDate: 1,
           createdDate: 1,
         },
@@ -55,8 +89,8 @@ export default class GetAllCommentService {
       {
         $sort: {
           createdDate: -1,
-        }
-      }
+        },
+      },
     ];
 
     const getAllComment = await this.commentRepository.aggregate(pipeline);

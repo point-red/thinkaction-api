@@ -36,8 +36,9 @@ export default class CommentController {
   public async getAllComment(req: any, res: Response, next: NextFunction) {
     try {
       const { postId } = req.params;
+      const progressId = typeof req.query?.progressId === 'string' ? req.query.progressId : undefined;
 
-      const result = await this.getAllCommentService.handle(postId);
+      const result = await this.getAllCommentService.handle(postId, progressId);
 
       return res.status(200).json({ status: 'success', data: result });
     } catch (e) {
