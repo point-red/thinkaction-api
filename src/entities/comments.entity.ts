@@ -14,6 +14,7 @@ export interface CommentInterface {
   isUpdating?: boolean;
   isDeleted?: boolean;
   deletedAt?: Date;
+  mentions?: Array<ObjectId>;
 }
 
 export class CommentEntity {
@@ -33,6 +34,7 @@ export class CommentEntity {
       isUpdating: comment.isUpdating || false,
       isDeleted: comment.isDeleted,
       deletedAt: comment.deletedAt,
+      mentions: comment.mentions,
     };
   }
 
@@ -85,6 +87,10 @@ export class CommentEntity {
       errors.deletedAt = 'deletedAt must be a Date object.';
     }
 
+    if (this.comment.mentions !== undefined && !Array.isArray(this.comment.mentions)) {
+      errors.mentions = 'Mentions must be an array of ObjectIds.';
+    }
+
     if (Object.keys(errors).length > 0) {
       throw new ResponseError2(400, JSON.stringify(errors));
     }
@@ -107,6 +113,9 @@ export class CommentEntity {
     }
     if (this.comment.deletedAt !== undefined) {
       result.deletedAt = this.comment.deletedAt;
+    }
+    if (this.comment.mentions !== undefined) {
+      result.mentions = this.comment.mentions;
     }
 
     return result;

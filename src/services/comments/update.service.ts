@@ -33,6 +33,7 @@ export default class UpdateCommentService {
       createdDate: comment.createdDate,
       updatedDate: new Date(),
       isUpdating: true,
+      mentions: comment.mentions,
     });
 
     let commentData = commentEntity.CheckData();
@@ -56,6 +57,7 @@ export default class UpdateCommentService {
       message: dataComment.message,
       type: dataComment.type,
       replyCount: dataComment.replyCount,
+      mentions: dataComment.mentions ?? [],
       createdDate: dataComment.createdDate.toISOString(),
       updatedDate: dataComment.updatedDate.toISOString(),
     };

@@ -39,6 +39,14 @@ export default class GetAllReplyService {
         },
       },
       {
+        $lookup: {
+          from: 'users',
+          localField: 'mentions',
+          foreignField: '_id',
+          as: 'mentionedUsers',
+        },
+      },
+      {
         $project: {
           _id: 1,
           postId: 1,
@@ -50,6 +58,11 @@ export default class GetAllReplyService {
           message: 1,
           replyCount: 1,
           type: 1,
+          mentions: 1,
+          mentionedUsers: {
+            _id: 1,
+            username: 1,
+          },
           updatedDate: 1,
           createdDate: 1,
         },
