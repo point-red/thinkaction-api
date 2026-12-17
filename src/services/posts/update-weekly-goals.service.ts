@@ -8,6 +8,7 @@ import path from 'path';
 import fs from 'fs';
 import Uploader from '../uploader';
 import { ImageService } from '../images/image.service';
+import { extractExternalPhotoUrls, isExternalUrl } from '../../utils/photoUrls';
 
 export default class UpdateWeeklyGoalsService {
   private postRepository: PostRepository;
@@ -23,23 +24,32 @@ export default class UpdateWeeklyGoalsService {
       throw new ResponseError(400, 'Post not found');
     }
     const photos = data.photos;
-    let uploadedImages = [];
-    if (photos) {
+    const uploadedImages: string[] = [];
+    if (Array.isArray(photos) && photos.length > 0) {
       uploadedImages.push(...await ImageService.move(photos));
     }
+    const externalUrls = extractExternalPhotoUrls(data);
+    const existingPhotos: string[] = Array.isArray(post.photo) ? [...post.photo] : [];
 
     if (data.removedImages && Array.isArray(data.removedImages)) {
-      const removed = [];
+      const removed: string[] = [];
       for (const image of data.removedImages) {
-        if (typeof image === 'string' && post.photo?.includes(image)) {
-          removed.push(image);
-          post.photo.splice(post.photo.indexOf(image));
+        if (typeof image === 'string') {
+          const idx = existingPhotos.indexOf(image);
+          if (idx !== -1) {
+            existingPhotos.splice(idx, 1);
+            if (!isExternalUrl(image)) {
+              removed.push(image);
+            }
+          }
         }
       }
-      ImageService.remove(removed);
+      if (removed.length > 0) {
+        await ImageService.remove(removed);
+      }
     }
 
-    data.photo = [...post.photo, ...uploadedImages];
+    data.photo = [...existingPhotos, ...uploadedImages, ...externalUrls];
 
     const postEntity = new PostEntity({
       _id: post._id,

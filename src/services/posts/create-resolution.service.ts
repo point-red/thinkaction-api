@@ -8,6 +8,7 @@ import fs from 'fs';
 import path from 'path';
 import Uploader from '../uploader';
 import { ImageService } from '../images/image.service';
+import { extractExternalPhotoUrls } from '../../utils/photoUrls';
 
 export default class CreateResolutionService {
   private postRepository: PostRepository;
@@ -32,9 +33,9 @@ export default class CreateResolutionService {
     }
 
     const photos = data.photos;
-    if (photos) {
-      data.photo = await ImageService.move(photos);
-    }
+    const uploadedKeys = Array.isArray(photos) && photos.length > 0 ? await ImageService.move(photos) : [];
+    const externalUrls = extractExternalPhotoUrls(data);
+    data.photo = [...uploadedKeys, ...externalUrls];
 
     const totalPosts: any = await this.postRepository.aggregate([
       {

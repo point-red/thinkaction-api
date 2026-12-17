@@ -4,6 +4,7 @@ import { DocInterface } from '../../entities/docInterface';
 import { UserRepository } from '../../repositories/user.repository';
 import { ObjectId } from 'mongodb';
 import { ImageService } from '../images/image.service';
+import { extractExternalPhotoUrls } from '../../utils/photoUrls';
 
 export default class CreateWeeklyGoalsService {
   private postRepository: PostRepository;
@@ -15,9 +16,9 @@ export default class CreateWeeklyGoalsService {
   public async handle(data: DocInterface, authUserId: string) {
 
     const photos = data.photos;
-    if (photos) {
-      data.photo = await ImageService.move(photos);
-    }
+    const uploadedKeys = Array.isArray(photos) && photos.length > 0 ? await ImageService.move(photos) : [];
+    const externalUrls = extractExternalPhotoUrls(data);
+    data.photo = [...uploadedKeys, ...externalUrls];
 
     const postEntity = new PostEntity({
       userId: new ObjectId(authUserId),
