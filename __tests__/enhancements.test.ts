@@ -4,7 +4,7 @@ import request from 'supertest';
 import axios from 'axios';
 import { ObjectId } from 'mongodb';
 import imageRouter from '../src/routes/images/image.routes';
-import { errorMiddleware, ResponseError } from '../src/middleware/error.middleware';
+import { errorMiddleware } from '../src/middleware/error.middleware';
 import { PostEntity } from '../src/entities/posts.entity';
 import { CommentEntity } from '../src/entities/comments.entity';
 import { NotificationEntity } from '../src/entities/notification.entity';
@@ -15,7 +15,6 @@ import DeleteCommentService from '../src/services/comments/delete.service';
 import GetAllCommentService from '../src/services/comments/get-all.service';
 import GetAllReplyService from '../src/services/comments/get-all-reply.service';
 import CreateCommentService from '../src/services/comments/create.service';
-import CreateReplyCommentService from '../src/services/comments/create-reply.service';
 import UpdateCommentService from '../src/services/comments/update.service';
 import SearchUserService from '../src/services/users/search.service';
 import { extractMentions, escapeRegex } from '../src/utils/mentions';
@@ -239,12 +238,9 @@ describe('6.5 Unsplash Proxy & Photo URLs', () => {
       postId.toString()
     );
 
-    // S3 delete must NOT be called for https:// URLs
     expect(removeSpy).not.toHaveBeenCalled();
-    // splice(idx, 1) must preserve both remaining S3 keys
     expect(storedPost.photo).toEqual([s3Key1, s3Key2]);
 
-    // Now remove s3Key1 -> S3 delete IS called only for s3Key1, s3Key2 preserved
     await service.handle(
       {
         photos: [],
@@ -505,12 +501,10 @@ describe('5.5 Comment on Progress', () => {
 
     const service = new CreateCommentService(mockCommentRepo, mockPostRepo, mockNotifRepo, mockUserRepo);
 
-    // Invalid progressId -> 400
     await expect(
       service.handle({ postId: postId.toString(), message: 'hi', progressId: 'bad-id' }, authUserId.toString())
     ).rejects.toMatchObject({ status: 400 });
 
-    // Non-existent progressId -> 404
     await expect(
       service.handle(
         { postId: postId.toString(), message: 'hi', progressId: new ObjectId().toString() },
@@ -518,7 +512,6 @@ describe('5.5 Comment on Progress', () => {
       )
     ).rejects.toMatchObject({ status: 404 });
 
-    // Valid progressId -> 200 with progressInfo
     const result = await service.handle(
       { postId: postId.toString(), message: 'Awesome milestone!', progressId: progressId.toString() },
       authUserId.toString()
