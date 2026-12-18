@@ -80,6 +80,13 @@ export class UserRepository extends Database {
     return await this.collection.findOne({ username: username });
   }
 
+  public async getUsersByUsernames(usernames: string[]) {
+    if (!Array.isArray(usernames) || usernames.length === 0) {
+      return [];
+    }
+    return await this.collection.find({ username: { $in: usernames } }).toArray();
+  }
+
   public async getUserByResetToken(resetToken: string) {
     return await this.collection.findOne({
       passwordResetToken: resetToken,

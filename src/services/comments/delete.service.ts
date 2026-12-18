@@ -15,8 +15,12 @@ export default class DeleteCommentService {
   public async handle(id: string, authUserId: string) {
     const comment = await this.commentRepository.readOne(id);
 
-    if (!comment) {
+    if (!comment || comment.isDeleted) {
       throw new ResponseError(404, 'Comment not found');
+    }
+
+    if (comment.userId.toString() !== authUserId) {
+      throw new ResponseError(403, 'Cannot delete comment, This is not your comment.');
     }
 
     if (comment.postId) {
@@ -24,16 +28,14 @@ export default class DeleteCommentService {
       if (!post) {
         throw new ResponseError(404, 'Post not found');
       }
-      if (post.userId.toString() !== authUserId) {
-        if (comment.userId.toString() !== authUserId) {
-          throw new ResponseError(400, 'Cannot delete comment, This is not your comment.');
-        }
-      }
     } else {
       throw new ResponseError(404, 'Post not found');
     }
 
-    const length = comment.type === 'reply' ? 1 : 1 + (comment.reply?.length ?? 0);
+    const deletedAt = new Date();
+    const replyIds: Array<string | ObjectId> = Array.isArray(comment.reply) ? comment.reply : [];
+    const length = comment.type === 'reply' ? 1 : 1 + replyIds.length;
+
     if (comment.type === 'reply') {
       const pipeline = [
         {
@@ -53,15 +55,15 @@ export default class DeleteCommentService {
         parentId = parentId[0]._id.toString();
         await this.commentRepository.update3(parentId, id);
       }
-
-    } else if (comment.type === 'comment') {
-      comment.reply.forEach(async (data: any) => {
-        await this.commentRepository.delete(data.toString());
-      });
+    } else if (comment.type === 'comment' && replyIds.length > 0) {
+      await this.commentRepository.softDeleteMany(replyIds, deletedAt);
     }
 
     await this.postRepository.deleteCommentCount(comment.postId, length);
 
-    return await this.commentRepository.delete(id);
+    return await this.commentRepository.update2(id, {
+      isDeleted: true,
+      deletedAt,
+    });
   }
 }

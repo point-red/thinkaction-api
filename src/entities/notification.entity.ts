@@ -3,7 +3,7 @@ import { ResponseError2 } from '../middleware/error.middleware';
 
 export interface NotificationInterface {
   _id?: string | ObjectId;
-  type?: 'request' | 'message';
+  type?: 'request' | 'message' | 'comment' | 'reply' | 'mention';
   message?: string;
   status?: 'accepted' | 'rejected' | 'pending';
   date?: Date;
@@ -27,8 +27,8 @@ export class NotificationEntity {
 
     if (!this.notification.type) {
       errors.type = 'Notification type is required.';
-    } else if (!['request', 'message'].includes(this.notification.type)) {
-      errors.type = 'Notification type must be either "request" or "message".';
+    } else if (!['request', 'message', 'comment', 'reply', 'mention'].includes(this.notification.type)) {
+      errors.type = 'Notification type must be "request", "message", "comment", "reply", or "mention".';
     }
 
     if (!this.notification.message) {

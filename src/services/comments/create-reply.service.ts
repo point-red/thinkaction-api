@@ -6,6 +6,7 @@ import { UserRepository } from '../../repositories/user.repository';
 import { ObjectId } from 'mongodb';
 import { PostRepository } from '../../repositories/post.repository';
 import { NotificationRepository } from '../../repositories/notification.repository';
+import { extractMentions } from '../../utils/mentions';
 
 export default class CreateReplyCommentService {
   private commentRepository: CommentRepository;
@@ -27,6 +28,15 @@ export default class CreateReplyCommentService {
       throw new ResponseError(404, 'Post not found');
     }
 
+    const mentionedUsernames = extractMentions(data.message);
+    const mentionedUsers: any[] =
+      mentionedUsernames.length > 0
+        ? await this.userRepository.getUsersByUsernames(mentionedUsernames)
+        : [];
+    const mentionIds: ObjectId[] = mentionedUsers.map((u: any) =>
+      u._id instanceof ObjectId ? u._id : new ObjectId(u._id)
+    );
+
     const commentEntity = new CommentEntity({
       _id: new ObjectId(),
       userId: new ObjectId(id),
@@ -37,6 +47,7 @@ export default class CreateReplyCommentService {
       type: 'reply',
       createdDate: new Date(),
       isUpdating: data.isUpdating || false,
+      mentions: mentionIds,
     });
 
     await this.postRepository.addCommentCount(data.postId);
@@ -106,6 +117,28 @@ export default class CreateReplyCommentService {
       await this.userRepository.updateOneNotify(notificationId, userDataParentComment._id.toString());
     }
 
+    // Handle Mention Notifications:
+    if (replyComment.insertedId && mentionedUsers.length > 0) {
+      for (const mentionedUser of mentionedUsers) {
+        if (mentionedUser._id.toString() === id) {
+          continue;
+        }
+        const mentionNotification = await this.notificationRepository.create({
+          type: 'mention',
+          toUserId: mentionedUser._id,
+          commentId: replyComment.insertedId,
+          commentExcerpt: data.message.substring(0, 32),
+          toPostId: post._id,
+          fromUserId: userDataReply._id,
+          message: `${userDataReply.username} mentioned you in a comment`,
+          date: new Date(),
+        });
+
+        const mentionNotificationId: any = mentionNotification.insertedId;
+        await this.userRepository.updateOneNotify(mentionNotificationId, mentionedUser._id.toString());
+      }
+    }
+
     return {
       comment: {
         _id: dataReply._id,
@@ -120,6 +153,11 @@ export default class CreateReplyCommentService {
         message: dataReply.message,
         type: dataReply.type,
         replyCount: dataReply.replyCount,
+        mentions: dataReply.mentions ?? mentionIds,
+        mentionedUsers: mentionedUsers.map((u: any) => ({
+          _id: u._id,
+          username: u.username,
+        })),
         createdDate: dataReply.createdDate,
         updatedDate: dataReply.updatedDate,
       },

@@ -48,6 +48,19 @@ export class CommentRepository extends Database {
     return await this.collection.aggregate(pipeline).toArray();
   }
 
+  public async softDeleteMany(ids: Array<string | ObjectId>, deletedAt: Date) {
+    const objectIds = ids.map((id) => (id instanceof ObjectId ? id : new ObjectId(id)));
+    return await this.collection.updateMany(
+      { _id: { $in: objectIds } },
+      {
+        $set: {
+          isDeleted: true,
+          deletedAt,
+        },
+      }
+    );
+  }
+
   public async delete(id: string) {
     return await this.collection.deleteOne({ _id: new ObjectId(id) });
   }

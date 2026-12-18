@@ -36,8 +36,9 @@ export default class CommentController {
   public async getAllComment(req: any, res: Response, next: NextFunction) {
     try {
       const { postId } = req.params;
+      const progressId = typeof req.query?.progressId === 'string' ? req.query.progressId : undefined;
 
-      const result = await this.getAllCommentService.handle(postId);
+      const result = await this.getAllCommentService.handle(postId, progressId);
 
       return res.status(200).json({ status: 'success', data: result });
     } catch (e) {
@@ -99,9 +100,9 @@ export default class CommentController {
       const { id } = req.params;
       const authUserId = req.userData._id;
 
-      const result = await this.deleteCommentService.handle(id, authUserId);
+      await this.deleteCommentService.handle(id, authUserId);
 
-      return res.status(200).json({});
+      return res.status(200).json({ status: 'success', message: 'Comment deleted successfully' });
     } catch (e) {
       next(e);
     }

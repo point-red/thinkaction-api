@@ -12,6 +12,10 @@ export interface CommentInterface {
   updatedDate?: Date;
   createdDate?: Date;
   isUpdating?: boolean;
+  isDeleted?: boolean;
+  deletedAt?: Date;
+  mentions?: Array<ObjectId>;
+  progressId?: string | ObjectId;
 }
 
 export class CommentEntity {
@@ -29,6 +33,10 @@ export class CommentEntity {
       updatedDate: comment.updatedDate,
       createdDate: comment.createdDate,
       isUpdating: comment.isUpdating || false,
+      isDeleted: comment.isDeleted,
+      deletedAt: comment.deletedAt,
+      mentions: comment.mentions,
+      progressId: comment.progressId,
     };
   }
 
@@ -73,11 +81,27 @@ export class CommentEntity {
       errors.isUpdating = 'IsUpdating must be a boolean.';
     }
 
+    if (this.comment.isDeleted !== undefined && typeof this.comment.isDeleted !== 'boolean') {
+      errors.isDeleted = 'isDeleted must be a boolean.';
+    }
+
+    if (this.comment.deletedAt !== undefined && !(this.comment.deletedAt instanceof Date)) {
+      errors.deletedAt = 'deletedAt must be a Date object.';
+    }
+
+    if (this.comment.mentions !== undefined && !Array.isArray(this.comment.mentions)) {
+      errors.mentions = 'Mentions must be an array of ObjectIds.';
+    }
+
+    if (this.comment.progressId !== undefined && this.comment.progressId !== null && !(this.comment.progressId instanceof ObjectId)) {
+      errors.progressId = 'Progress ID must be an ObjectId.';
+    }
+
     if (Object.keys(errors).length > 0) {
       throw new ResponseError2(400, JSON.stringify(errors));
     }
 
-    return {
+    const result: CommentInterface = {
       _id: this.comment._id,
       userId: this.comment.userId,
       postId: this.comment.postId,
@@ -89,5 +113,20 @@ export class CommentEntity {
       createdDate: this.comment.createdDate,
       isUpdating: this.comment.isUpdating,
     };
+
+    if (this.comment.isDeleted !== undefined) {
+      result.isDeleted = this.comment.isDeleted;
+    }
+    if (this.comment.deletedAt !== undefined) {
+      result.deletedAt = this.comment.deletedAt;
+    }
+    if (this.comment.mentions !== undefined) {
+      result.mentions = this.comment.mentions;
+    }
+    if (this.comment.progressId !== undefined && this.comment.progressId !== null) {
+      result.progressId = this.comment.progressId;
+    }
+
+    return result;
   }
 }

@@ -1,6 +1,7 @@
 import { ObjectId } from 'mongodb';
 import { ResponseError } from '../../middleware/error.middleware';
 import { UserRepository } from '../../repositories/user.repository';
+import { escapeRegex } from '../../utils/mentions';
 
 export default class SearchUserService {
   private userRepository: UserRepository;
@@ -13,7 +14,8 @@ export default class SearchUserService {
     const authUser: any = await this.userRepository.readOne(authUserId);
 
     const supportingIds = authUser.supporting;
-    const regex = { $regex: new RegExp('.*' + username + '.*', 'i') };
+    const escapedUsername = escapeRegex(username || '');
+    const regex = { $regex: new RegExp('.*' + escapedUsername + '.*', 'i') };
 
     const pipeline = [
       {

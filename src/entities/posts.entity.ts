@@ -62,7 +62,7 @@ export class PostEntity {
     }
 
     if (this.post.photo && !Array.isArray(this.post.photo)) {
-      errors.like = 'Photo must be an array.';
+      errors.photo = 'Photo must be an array.';
     }
 
     if (this.post.like && !Array.isArray(this.post.like)) {
